@@ -3,6 +3,7 @@
 # Includes
 
 require 'io/console'
+require 'readline'
 
 # Special character codes
 
@@ -58,11 +59,25 @@ def move_cursor_forward
 end
 
 def move_cursor_beginning
-    $cursor_pos = 0
+    new_pos = 0
+    (0...$cursor_pos).reverse_each do |seek_pos|
+        if ($content_buffer[seek_pos] == "\n")
+            new_pos = seek_pos+1
+            break
+        end
+    end
+    $cursor_pos = new_pos
 end
 
 def move_cursor_end
-    $cursor_pos = $content_buffer.length
+    new_pos = 0
+    ($cursor_pos+1..$content_buffer.length).each do |seek_pos|
+        if ($content_buffer[seek_pos] == "\n")
+            new_pos = seek_pos
+            break
+        end
+    end
+    $cursor_pos = new_pos
 end
 
 # Text rendering
@@ -71,7 +86,7 @@ def redraw_content
     print(ANSI_CLEAR)
     output_buffer = $content_buffer.map do |char|
         case char
-        when "\n", "\r"
+        when "\n"
             next CHAR_VISUAL_NEWLINE
         else
             next char
