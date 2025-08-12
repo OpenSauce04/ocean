@@ -1,0 +1,132 @@
+#!/usr/bin/env ruby
+
+# Includes
+
+require 'io/console'
+
+# Special character codes
+
+CHAR_CTRL_A = 1.chr
+CHAR_CTRL_B = 2.chr
+CHAR_CTRL_C = 3.chr
+CHAR_CTRL_E = 5.chr
+CHAR_CTRL_F = 6.chr
+CHAR_CTRL_G = 7.chr
+CHAR_CTRL_N = 14.chr
+CHAR_CTRL_P = 16.chr
+CHAR_CTRL_S = 19.chr
+CHAR_CTRL_X = 24.chr
+CHAR_DELETE = 127.chr
+CHAR_VISUAL_NEWLINE = "\r\n" # Special newline used for rendering text
+
+# ANSI escape sequences
+
+ANSI_COLOR_NORMAL = "\033[0m"
+ANSI_COLOR_REVERSE = "\033[7m"
+ANSI_CLEAR = "\e[2J\e[f"
+ANSI_CURSOR_BACK = "\033[1D"
+ANSI_CURSOR_HIDE = "\e[?25l"
+ANSI_CURSOR_SHOW = "\e[?25h"
+
+# Global values
+
+$content_buffer = []
+$cursor_pos = 0
+
+# File content handling
+
+def process_char(char)
+    if (char == "\r")
+        char = "\n"
+    end
+    
+    $content_buffer.insert($cursor_pos, char)
+end
+
+def delete_char(position)
+    $content_buffer.delete_at(position)
+end
+
+# Cursor control
+
+def move_cursor_back
+    $cursor_pos = [$cursor_pos - 1, 0].max
+end
+
+def move_cursor_forward
+    $cursor_pos = [$cursor_pos + 1, $content_buffer.length].min
+end
+
+def move_cursor_beginning
+    $cursor_pos = 0
+end
+
+def move_cursor_end
+    $cursor_pos = $content_buffer.length
+end
+
+# Text rendering
+
+def redraw_content
+    print(ANSI_CLEAR)
+    output_buffer = $content_buffer.map do |char|
+        case char
+        when "\n", "\r"
+            next CHAR_VISUAL_NEWLINE
+        else
+            next char
+        end
+    end
+    # Extra character at end in case cursor is at end of content
+    output_buffer.append(' ')
+
+    output_buffer.each.with_index do |char, index|
+        cursor_is_here = (index == $cursor_pos)
+        if (cursor_is_here)
+            print(ANSI_COLOR_REVERSE)
+        end
+        if (char == CHAR_VISUAL_NEWLINE)
+            print(" #{ANSI_CURSOR_BACK}")
+        end
+        
+        print(char)
+
+        if (cursor_is_here)
+            print(ANSI_COLOR_NORMAL) if cursor_is_here
+        end
+    end
+end
+
+# Main loop
+
+STDIN.raw do
+    print(ANSI_CURSOR_HIDE)
+    
+    exit_flag = 0
+    stdinc = ''
+    while (exit_flag == 0) do
+        redraw_content()
+        stdinc = STDIN.getc
+
+        case stdinc
+        when CHAR_CTRL_A
+            move_cursor_beginning()
+        when CHAR_CTRL_B
+            move_cursor_back()
+        when CHAR_CTRL_C
+            exit_flag = 1
+        when CHAR_CTRL_E
+            move_cursor_end()
+        when CHAR_CTRL_F
+            move_cursor_forward()
+        when CHAR_DELETE
+            delete_char($cursor_pos-1)
+            move_cursor_back()
+        else
+            process_char(stdinc)
+            move_cursor_forward()
+        end        
+    end
+
+    print(ANSI_CURSOR_SHOW)
+end
