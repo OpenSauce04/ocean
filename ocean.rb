@@ -80,6 +80,81 @@ def move_cursor_end
     $cursor_pos = new_pos
 end
 
+def move_cursor_next
+    current_column = 0
+    new_pos = $content_buffer.length
+    is_first_line = true
+
+    (0...$cursor_pos).reverse_each do |seek_pos|
+        current_column += 1
+
+        if ($content_buffer[seek_pos] == "\n")
+            is_first_line = false
+            break
+        end
+    end
+
+    new_line_start = $content_buffer.length
+    new_line_width = 0
+    passed_newline = false
+
+    ($cursor_pos..$content_buffer.length).each do |seek_pos|
+        if (passed_newline)
+            new_line_width += 1
+        end
+
+        if ($content_buffer[seek_pos] == "\n")
+            if (not passed_newline)
+                new_line_start = seek_pos
+                passed_newline = true
+            else
+                break
+            end
+        end
+    end
+
+    new_pos = new_line_start + [current_column, new_line_width].min
+
+    if (is_first_line)
+        new_pos += 1
+    end
+
+    $cursor_pos = new_pos
+end
+
+def move_cursor_previous
+    passed_newline = false
+    first_line_offset = 1
+    current_column = 0
+    new_line_width = 0
+    new_pos = 0
+    (0...$cursor_pos).reverse_each do |seek_pos|
+        if (not passed_newline)
+            current_column += 1
+        else
+            new_line_width += 1
+        end
+
+        if ($content_buffer[seek_pos] == "\n")
+            if (not passed_newline)
+                passed_newline = true
+            else
+                first_line_offset = 0
+                new_pos = seek_pos
+                break
+            end
+        end
+    end
+
+    if (passed_newline)
+        if (new_pos == 0)
+            new_pos -= 1
+        end
+        new_pos += [current_column, new_line_width + first_line_offset].min
+    end
+    $cursor_pos = new_pos
+end
+
 # Text rendering
 
 def redraw_content
@@ -134,6 +209,10 @@ STDIN.raw do
             move_cursor_end()
         when CHAR_CTRL_F
             move_cursor_forward()
+        when CHAR_CTRL_N
+            move_cursor_next()
+        when CHAR_CTRL_P
+            move_cursor_previous()
         when CHAR_DELETE
             delete_char($cursor_pos-1)
             move_cursor_back()
