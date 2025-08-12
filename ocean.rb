@@ -32,6 +32,10 @@ ANSI_CURSOR_SHOW = "\e[?25h"
 # Global values
 
 $content_buffer = []
+if ARGV[0]
+    $content_buffer = File.read(ARGV[0]).chars
+end
+
 $cursor_pos = 0
 
 # File content handling
