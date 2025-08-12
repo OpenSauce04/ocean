@@ -70,8 +70,8 @@ def move_cursor_beginning
 end
 
 def move_cursor_end
-    new_pos = 0
-    ($cursor_pos+1..$content_buffer.length).each do |seek_pos|
+    new_pos = $content_buffer.length
+    ($cursor_pos..$content_buffer.length).each do |seek_pos|
         if ($content_buffer[seek_pos] == "\n")
             new_pos = seek_pos
             break
