@@ -55,11 +55,11 @@ end
 # Cursor control
 
 def move_cursor_back
-    $cursor_pos = [$cursor_pos - 1, 0].max
+    $cursor_pos = $cursor_pos - 1
 end
 
 def move_cursor_forward
-    $cursor_pos = [$cursor_pos + 1, $content_buffer.length].min
+    $cursor_pos = $cursor_pos + 1
 end
 
 def move_cursor_beginning
@@ -261,7 +261,9 @@ STDIN.raw do
         else
             process_char(stdinc)
             move_cursor_forward()
-        end        
+        end
+
+        $cursor_pos = $cursor_pos.clamp(0, $content_buffer.length)
     end
 
     print(ANSI_CURSOR_SHOW)
