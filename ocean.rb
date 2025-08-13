@@ -89,6 +89,7 @@ def move_cursor_next
     new_pos = $content_buffer.length
     is_first_line = true
 
+    # Find current cursor position relative to the current line's length.
     (0...$cursor_pos).reverse_each do |seek_pos|
         current_column += 1
 
@@ -102,6 +103,7 @@ def move_cursor_next
     new_line_width = 0
     passed_newline = false
 
+    # Find the location and length of the new line.
     ($cursor_pos..$content_buffer.length).each do |seek_pos|
         if (passed_newline)
             new_line_width += 1
@@ -117,6 +119,7 @@ def move_cursor_next
         end
     end
 
+    # Move cursor to equivalent position in new line if possible.
     new_pos = new_line_start + [current_column, new_line_width].min
 
     if (is_first_line)
@@ -132,6 +135,8 @@ def move_cursor_previous
     current_column = 0
     new_line_width = 0
     new_pos = 0
+
+    # Find current cursor position, start and length of previous line.
     (0...$cursor_pos).reverse_each do |seek_pos|
         if (not passed_newline)
             current_column += 1
@@ -162,32 +167,33 @@ end
 # Text rendering
 
 def redraw_content
-    term_size = Readline.get_screen_size() # Contains height *then* width
+    term_size = Readline.get_screen_size() # [0] = height, [1] = width
     output_buffer = []
 
-    # Fit output buffer to match terminal height
+    # Take content_buffer and format it in output_buffer ready for being displayed.
     begin
-        line_counter = 0
-        column_counter = 0
-        skip_remaining = false
+        line_counter = 0   # Used to track content size and ensure that it
+        column_counter = 0 # Fits into the terminal width and height.
         output_buffer = []
 
         $content_buffer.each.with_index do |char, index|
             output_buffer.append("")
             column_counter += 1
 
+            # Handle line wrapping
             if column_counter == term_size[1]
-              line_counter += 1
-              column_counter = 0
-              if (line_counter >= term_size[0])
-                output_buffer[index] = " "
-                break
-              end
-              if char != "\n"
-                  output_buffer[index] += CHAR_VISUAL_NEWLINE
-              end
+                line_counter += 1
+                column_counter = 0
+                if (line_counter >= term_size[0])
+                    output_buffer[index] = " "
+                    break
+                end
+                if char != "\n"
+                    output_buffer[index] += CHAR_VISUAL_NEWLINE
+                end
             end
 
+            # Substitute characters when necessary
             case char
             when "\n"
                 line_counter += 1
@@ -205,6 +211,7 @@ def redraw_content
 
     print(ANSI_CLEAR)
 
+    # Display the generated content of the output buffer.
     output_buffer.each.with_index do |char, index|
         cursor_is_here = (index == $cursor_pos)
         if (cursor_is_here)
