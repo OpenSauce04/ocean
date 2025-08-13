@@ -176,8 +176,8 @@ def redraw_content
         column_counter = 0 # Fits into the terminal width and height.
         output_buffer = []
 
-        $content_buffer.each.with_index do |char, index|
-            output_buffer.append("")
+        ($content_buffer + [' ']).each.with_index do |char, index|
+            output_buffer.append('')
             column_counter += 1
 
             # Handle line wrapping
@@ -185,7 +185,7 @@ def redraw_content
                 line_counter += 1
                 column_counter = 0
                 if (line_counter >= term_size[0])
-                    output_buffer[index] = " "
+                    output_buffer[index] = ' '
                     break
                 end
                 if char != "\n"
@@ -199,7 +199,7 @@ def redraw_content
                 line_counter += 1
                 column_counter = 0
                 if (line_counter >= term_size[0])
-                    output_buffer[index] = " "
+                    output_buffer[index] = ' '
                     break
                 end
                 output_buffer[index] += CHAR_VISUAL_NEWLINE
