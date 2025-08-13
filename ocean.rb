@@ -162,17 +162,48 @@ end
 # Text rendering
 
 def redraw_content
-    print(ANSI_CLEAR)
-    output_buffer = $content_buffer.map do |char|
-        case char
-        when "\n"
-            next CHAR_VISUAL_NEWLINE
-        else
-            next char
+    term_size = Readline.get_screen_size() # Contains height *then* width
+    output_buffer = []
+
+    # Fit output buffer to match terminal height
+    begin
+        line_counter = 0
+        column_counter = 0
+        skip_remaining = false
+        output_buffer = []
+
+        $content_buffer.each.with_index do |char, index|
+            output_buffer.append("")
+            column_counter += 1
+
+            if column_counter == term_size[1]
+              line_counter += 1
+              column_counter = 0
+              if (line_counter >= term_size[0])
+                output_buffer[index] = " "
+                break
+              end
+              if char != "\n"
+                  output_buffer[index] += CHAR_VISUAL_NEWLINE
+              end
+            end
+
+            case char
+            when "\n"
+                line_counter += 1
+                column_counter = 0
+                if (line_counter >= term_size[0])
+                    output_buffer[index] = " "
+                    break
+                end
+                output_buffer[index] += CHAR_VISUAL_NEWLINE
+            else
+                output_buffer[index] += char
+            end
         end
     end
-    # Extra character at end in case cursor is at end of content
-    output_buffer.append(' ')
+
+    print(ANSI_CLEAR)
 
     output_buffer.each.with_index do |char, index|
         cursor_is_here = (index == $cursor_pos)
