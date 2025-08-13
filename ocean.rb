@@ -168,7 +168,16 @@ end
 
 def redraw_content
     term_size = Readline.get_screen_size() # [0] = height, [1] = width
+    current_line_start = 0
     output_buffer = []
+
+    # Find start of current line
+    (0..$cursor_pos).reverse_each do |seek_pos|
+        if ($content_buffer[seek_pos-1] == "\n")
+            current_line_start = seek_pos
+            break
+        end
+    end
 
     # Take content_buffer and format it in output_buffer ready for being displayed.
     begin
@@ -176,7 +185,7 @@ def redraw_content
         column_counter = 0 # Fits into the terminal width and height.
         output_buffer = []
 
-        ($content_buffer + [' ']).each.with_index do |char, index|
+        ($content_buffer.drop(current_line_start) + [' ']).each.with_index do |char, index|
             output_buffer.append('')
             column_counter += 1
 
@@ -213,7 +222,7 @@ def redraw_content
 
     # Display the generated content of the output buffer.
     output_buffer.each.with_index do |char, index|
-        cursor_is_here = (index == $cursor_pos)
+        cursor_is_here = (index == $cursor_pos - current_line_start)
         if (cursor_is_here)
             print(ANSI_COLOR_REVERSE)
         end
