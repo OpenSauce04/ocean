@@ -54,14 +54,22 @@ end
 # File content handling
 
 def process_char(char)
-    if (char == "\r")
+    case char
+    when "\r"
         char = "\n"
+    when "\t"
+        4.times do
+            $content_buffer.insert($cursor_pos, " ")
+            move_cursor_forward()
+        end
+        return true
     end
 
     valid_characters_regex = /[[:print:]|[\n]]/
 
     if char =~ valid_characters_regex
         $content_buffer.insert($cursor_pos, char)
+        move_cursor_forward()
         return true
     end
     return false
@@ -300,9 +308,7 @@ STDIN.raw do
             delete_char($cursor_pos-1)
             move_cursor_back()
         else
-            if (process_char(stdinc))
-                move_cursor_forward()
-            end
+            process_char(stdinc)
         end
 
         $cursor_pos = $cursor_pos.clamp(0, $content_buffer.length)
