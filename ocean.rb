@@ -35,8 +35,20 @@ $content_buffer = []
 if ARGV[0]
     $content_buffer = File.read(ARGV[0]).chars
 end
-
 $cursor_pos = 0
+$stdout_buffer = ""
+
+# Output handling
+
+def buf_print(input)
+    $stdout_buffer << input
+end
+
+def buf_flush
+    print($stdout_buffer)
+    STDOUT.flush()
+    $stdout_buffer = ""
+end
 
 # File content handling
 
@@ -175,7 +187,7 @@ end
 def redraw_content
     term_size = Readline.get_screen_size() # [0] = height, [1] = width
     current_line_start = 0
-    output_buffer = []
+    display_content = []
 
     # Find start of current line
     (0..$cursor_pos).reverse_each do |seek_pos|
@@ -185,14 +197,14 @@ def redraw_content
         end
     end
 
-    # Take content_buffer and format it in output_buffer ready for being displayed.
+    # Take content_buffer and format it in display_content ready for being displayed.
     begin
         line_counter = 0   # Used to track content size and ensure that it
         column_counter = 0 # Fits into the terminal width and height.
-        output_buffer = []
+        display_content = []
 
         ($content_buffer.drop(current_line_start) + [' ']).each.with_index do |char, index|
-            output_buffer.append('')
+            display_content.append('')
             column_counter += 1
 
             # Handle line wrapping
@@ -200,11 +212,11 @@ def redraw_content
                 line_counter += 1
                 column_counter = 0
                 if (line_counter >= term_size[0])
-                    output_buffer[index] = ' '
+                    display_content[index] = ' '
                     break
                 end
                 if char != "\n"
-                    output_buffer[index] += CHAR_VISUAL_NEWLINE
+                    display_content[index] += CHAR_VISUAL_NEWLINE
                 end
             end
 
@@ -214,32 +226,32 @@ def redraw_content
                 line_counter += 1
                 column_counter = 0
                 if (line_counter >= term_size[0])
-                    output_buffer[index] = ' '
+                    display_content[index] = ' '
                     break
                 end
-                output_buffer[index] += CHAR_VISUAL_NEWLINE
+                display_content[index] += CHAR_VISUAL_NEWLINE
             else
-                output_buffer[index] += char
+                display_content[index] += char
             end
         end
     end
 
-    print(ANSI_CLEAR)
+    buf_print(ANSI_CLEAR)
 
     # Display the generated content of the output buffer.
-    output_buffer.each.with_index do |char, index|
+    display_content.each.with_index do |char, index|
         cursor_is_here = (index == $cursor_pos - current_line_start)
         if (cursor_is_here)
-            print(ANSI_COLOR_REVERSE)
+            buf_print(ANSI_COLOR_REVERSE)
         end
         if (char == CHAR_VISUAL_NEWLINE)
-            print(" #{ANSI_CURSOR_BACK}")
+            buf_print(" #{ANSI_CURSOR_BACK}")
         end
         
-        print(char)
+        buf_print(char)
 
         if (cursor_is_here)
-            print(ANSI_COLOR_NORMAL) if cursor_is_here
+            buf_print(ANSI_COLOR_NORMAL) if cursor_is_here
         end
     end
 end
@@ -248,11 +260,11 @@ end
 
 STDIN.raw do
     print(ANSI_CURSOR_HIDE)
-    
     exit_flag = 0
     stdinc = ''
     while (exit_flag == 0) do
         redraw_content()
+        buf_flush()
         stdinc = STDIN.getc
 
         case stdinc
