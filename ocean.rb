@@ -34,6 +34,7 @@ ANSI_CURSOR_SHOW = "\e[?25h"
 $content_buffer = []
 if ARGV[0]
     $content_buffer = File.read(ARGV[0]).chars
+    $current_file_name = ARGV[0]
 end
 $cursor_pos = 0
 $stdout_buffer = ""
@@ -68,6 +69,12 @@ end
 
 def delete_char(position)
     $content_buffer.delete_at(position)
+end
+
+def write_content_to_file
+    if (defined? $current_file_name)
+        File.write($current_file_name, $content_buffer.join())
+    end
 end
 
 # Cursor control
@@ -282,6 +289,8 @@ STDIN.raw do
             move_cursor_next()
         when CHAR_CTRL_P
             move_cursor_previous()
+        when CHAR_CTRL_X
+            write_content_to_file()
         when CHAR_DELETE
             delete_char($cursor_pos-1)
             move_cursor_back()
