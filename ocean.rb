@@ -126,35 +126,33 @@ def move_cursor_end
     $cursor_pos = new_pos
 end
 
-def move_cursor_next
-    current_column = 0
+def move_cursor_next(num_lines)
+    current_column = 1
     new_pos = $content_buffer.length
-    is_first_line = true
 
     # Find current cursor position relative to the current line's length.
     (0...$cursor_pos).reverse_each do |seek_pos|
-        current_column += 1
-
         if ($content_buffer[seek_pos] == "\n")
-            is_first_line = false
             break
         end
+
+        current_column += 1
     end
 
     new_line_start = $content_buffer.length
     new_line_width = 0
-    passed_newline = false
+    newline_counter = 0
 
     # Find the location and length of the new line.
     ($cursor_pos..$content_buffer.length).each do |seek_pos|
-        if (passed_newline)
+        if (newline_counter == num_lines)
             new_line_width += 1
         end
 
         if ($content_buffer[seek_pos] == "\n")
-            if (not passed_newline)
+            if (newline_counter != num_lines)
                 new_line_start = seek_pos
-                passed_newline = true
+                newline_counter += 1
             else
                 break
             end
@@ -164,31 +162,28 @@ def move_cursor_next
     # Move cursor to equivalent position in new line if possible.
     new_pos = new_line_start + [current_column, new_line_width].min
 
-    if (is_first_line)
-        new_pos += 1
-    end
-
     $cursor_pos = new_pos
 end
 
-def move_cursor_previous
-    passed_newline = false
+def move_cursor_previous(num_lines)
     first_line_offset = 1
     current_column = 0
     new_line_width = 0
     new_pos = 0
 
+    newline_counter = 0
     # Find current cursor position, start and length of previous line.
     (0...$cursor_pos).reverse_each do |seek_pos|
-        if (not passed_newline)
+        if (newline_counter == 0)
             current_column += 1
-        else
+        elsif (newline_counter == num_lines)
             new_line_width += 1
         end
 
         if ($content_buffer[seek_pos] == "\n")
-            if (not passed_newline)
-                passed_newline = true
+
+            if (newline_counter != num_lines)
+                newline_counter += 1
             else
                 first_line_offset = 0
                 new_pos = seek_pos
@@ -197,27 +192,13 @@ def move_cursor_previous
         end
     end
 
-    if (passed_newline)
+    if (newline_counter == num_lines)
         if (new_pos == 0)
             new_pos -= 1
         end
         new_pos += [current_column, new_line_width + first_line_offset].min
     end
     $cursor_pos = new_pos
-end
-
-def move_cursor_page_up # TODO: Rewrite this properly
-    term_height = Readline.get_screen_size()[0]
-    (term_height/2).times do
-        move_cursor_previous()
-    end
-end
-
-def move_cursor_page_down # TODO: Rewrite this properly
-    term_height = Readline.get_screen_size()[0]
-    (term_height/2).times do
-        move_cursor_next()
-    end
 end
 
 # Text rendering
@@ -320,12 +301,14 @@ STDIN.raw do
     while (exit_flag == 0) do
         redraw_content()
         buf_flush()
+
         stdinc = STDIN.getc
+        term_height = Readline.get_screen_size()[0]
 
         if ($escaped_input)
             case stdinc
             when 'v'
-                move_cursor_page_up()
+                move_cursor_previous(term_height/2)
             end
 
             $escaped_input = false
@@ -336,17 +319,17 @@ STDIN.raw do
             when CHAR_CTRL_B
                 move_cursor_back()
             when CHAR_CTRL_C
-            exit_flag = 1
+                exit_flag = 1
             when CHAR_CTRL_E
                 move_cursor_end()
             when CHAR_CTRL_F
                 move_cursor_forward()
             when CHAR_CTRL_N
-                move_cursor_next()
+                move_cursor_next(1)
             when CHAR_CTRL_P
-                move_cursor_previous()
+                move_cursor_previous(1)
             when CHAR_CTRL_V
-                move_cursor_page_down()
+                move_cursor_next(term_height/2)
             when CHAR_CTRL_X
                 write_content_to_file()
             when CHAR_DELETE
