@@ -23,6 +23,7 @@ CHAR_VISUAL_NEWLINE = "\r\n" # Special newline used for rendering text
 
 # ANSI escape sequences
 
+ANSI_COLOR_HIGHLIGHT = "\e[96m"
 ANSI_COLOR_NORMAL = "\e[0m"
 ANSI_COLOR_REVERSE = "\e[7m"
 ANSI_CLEAR = "\e[2J\e[f"
@@ -280,17 +281,27 @@ def redraw_content
     # Display the generated content of the output buffer.
     display_content.each.with_index do |char, index|
         cursor_is_here = (index == $cursor_pos - display_content_start)
+        color_changed = false
+
+        # Highlighting
         if (cursor_is_here)
             buf_print(ANSI_COLOR_REVERSE)
+            color_changed = true
         end
+        if (char =~ /[[:punct:]&&[^_]]/)
+            buf_print(ANSI_COLOR_HIGHLIGHT)
+            color_changed = true
+        end
+
+        # Display character
         if (char == CHAR_VISUAL_NEWLINE)
             buf_print(" #{ANSI_CURSOR_BACK}")
-        end
-        
+        end        
         buf_print(char)
 
-        if (cursor_is_here)
-            buf_print(ANSI_COLOR_NORMAL) if cursor_is_here
+        # Reset highlighting
+        if (color_changed)
+            buf_print(ANSI_COLOR_NORMAL)
         end
     end
 end
