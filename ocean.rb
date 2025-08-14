@@ -23,13 +23,16 @@ CHAR_VISUAL_NEWLINE = "\r\n" # Special newline used for rendering text
 
 # ANSI escape sequences
 
+ANSI_CLEAR_ALL = "\e[2J\e[f"
+ANSI_CLEAR_REMAINING = "\e[0J"
+ANSI_CLEAR_TO_LINE_END = "\e[0K"
 ANSI_COLOR_HIGHLIGHT = "\e[96m"
 ANSI_COLOR_NORMAL = "\e[0m"
 ANSI_COLOR_REVERSE = "\e[7m"
-ANSI_CLEAR = "\e[2J\e[f"
 ANSI_CURSOR_BACK = "\e[1D"
 ANSI_CURSOR_HIDE = "\e[?25l"
 ANSI_CURSOR_SHOW = "\e[?25h"
+ANSI_HOME = "\e[H"
 
 # Global values
 
@@ -276,7 +279,7 @@ def redraw_content
         end
     end
 
-    buf_print(ANSI_CLEAR)
+    buf_print(ANSI_HOME)
 
     # Display the generated content of the output buffer.
     display_content.each.with_index do |char, index|
@@ -295,7 +298,7 @@ def redraw_content
 
         # Display character
         if (char == CHAR_VISUAL_NEWLINE)
-            buf_print(" #{ANSI_CURSOR_BACK}")
+            buf_print(" #{ANSI_CLEAR_TO_LINE_END}#{ANSI_CURSOR_BACK}")
         end        
         buf_print(char)
 
@@ -304,6 +307,8 @@ def redraw_content
             buf_print(ANSI_COLOR_NORMAL)
         end
     end
+
+    buf_print(ANSI_CLEAR_REMAINING)
 end
 
 # Main loop
