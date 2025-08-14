@@ -16,16 +16,17 @@ CHAR_CTRL_G = 7.chr
 CHAR_CTRL_N = 14.chr
 CHAR_CTRL_P = 16.chr
 CHAR_CTRL_S = 19.chr
+CHAR_CTRL_V = 22.chr
 CHAR_CTRL_X = 24.chr
 CHAR_DELETE = 127.chr
 CHAR_VISUAL_NEWLINE = "\r\n" # Special newline used for rendering text
 
 # ANSI escape sequences
 
-ANSI_COLOR_NORMAL = "\033[0m"
-ANSI_COLOR_REVERSE = "\033[7m"
+ANSI_COLOR_NORMAL = "\e[0m"
+ANSI_COLOR_REVERSE = "\e[7m"
 ANSI_CLEAR = "\e[2J\e[f"
-ANSI_CURSOR_BACK = "\033[1D"
+ANSI_CURSOR_BACK = "\e[1D"
 ANSI_CURSOR_HIDE = "\e[?25l"
 ANSI_CURSOR_SHOW = "\e[?25h"
 
@@ -37,6 +38,7 @@ if ARGV[0]
     $current_file_name = ARGV[0]
 end
 $cursor_pos = 0
+$escaped_input = false
 $stdout_buffer = ""
 
 # Output handling
@@ -62,6 +64,9 @@ def process_char(char)
             $content_buffer.insert($cursor_pos, " ")
             move_cursor_forward()
         end
+        return true
+    when "\e"
+        $escaped_input = true
         return true
     end
 
@@ -197,6 +202,20 @@ def move_cursor_previous
     $cursor_pos = new_pos
 end
 
+def move_cursor_page_up # TODO: Rewrite this properly
+    term_height = Readline.get_screen_size()[0]
+    (term_height/2).times do
+        move_cursor_previous()
+    end
+end
+
+def move_cursor_page_down # TODO: Rewrite this properly
+    term_height = Readline.get_screen_size()[0]
+    (term_height/2).times do
+        move_cursor_next()
+    end
+end
+
 # Text rendering
 
 def redraw_content
@@ -287,28 +306,39 @@ STDIN.raw do
         buf_flush()
         stdinc = STDIN.getc
 
-        case stdinc
-        when CHAR_CTRL_A
-            move_cursor_beginning()
-        when CHAR_CTRL_B
-            move_cursor_back()
-        when CHAR_CTRL_C
-            exit_flag = 1
-        when CHAR_CTRL_E
-            move_cursor_end()
-        when CHAR_CTRL_F
-            move_cursor_forward()
-        when CHAR_CTRL_N
-            move_cursor_next()
-        when CHAR_CTRL_P
-            move_cursor_previous()
-        when CHAR_CTRL_X
-            write_content_to_file()
-        when CHAR_DELETE
-            delete_char($cursor_pos-1)
-            move_cursor_back()
+        if ($escaped_input)
+            case stdinc
+            when 'v'
+                move_cursor_page_up()
+            end
+
+            $escaped_input = false
         else
-            process_char(stdinc)
+            case stdinc
+            when CHAR_CTRL_A
+                move_cursor_beginning()
+            when CHAR_CTRL_B
+                move_cursor_back()
+            when CHAR_CTRL_C
+            exit_flag = 1
+            when CHAR_CTRL_E
+                move_cursor_end()
+            when CHAR_CTRL_F
+                move_cursor_forward()
+            when CHAR_CTRL_N
+                move_cursor_next()
+            when CHAR_CTRL_P
+                move_cursor_previous()
+            when CHAR_CTRL_V
+                move_cursor_page_down()
+            when CHAR_CTRL_X
+                write_content_to_file()
+            when CHAR_DELETE
+                delete_char($cursor_pos-1)
+                move_cursor_back()
+            else
+                process_char(stdinc)
+            end
         end
 
         $cursor_pos = $cursor_pos.clamp(0, $content_buffer.length)
