@@ -201,7 +201,7 @@ def redraw_content
         (0..$cursor_pos).reverse_each do |seek_pos|
             if ($content_buffer[seek_pos-1] == "\n")
                 newline_counter += 1
-                if (newline_counter >= term_size[0]/2)
+                if (newline_counter > term_size[0]/2)
                     display_content_start = seek_pos
                     break
                 end
