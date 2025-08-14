@@ -193,14 +193,19 @@ end
 
 def redraw_content
     term_size = Readline.get_screen_size() # [0] = height, [1] = width
-    current_line_start = 0
     display_content = []
 
-    # Find start of current line
-    (0..$cursor_pos).reverse_each do |seek_pos|
-        if ($content_buffer[seek_pos-1] == "\n")
-            current_line_start = seek_pos
-            break
+    display_content_start = 0
+    begin
+        newline_counter = 0
+        (0..$cursor_pos).reverse_each do |seek_pos|
+            if ($content_buffer[seek_pos-1] == "\n")
+                newline_counter += 1
+                if (newline_counter >= term_size[0]/2)
+                    display_content_start = seek_pos
+                    break
+                end
+            end
         end
     end
 
@@ -210,7 +215,7 @@ def redraw_content
         column_counter = 0 # Fits into the terminal width and height.
         display_content = []
 
-        ($content_buffer.drop(current_line_start) + [' ']).each.with_index do |char, index|
+        ($content_buffer.drop(display_content_start) + [' ']).each.with_index do |char, index|
             display_content.append('')
             column_counter += 1
 
@@ -247,7 +252,7 @@ def redraw_content
 
     # Display the generated content of the output buffer.
     display_content.each.with_index do |char, index|
-        cursor_is_here = (index == $cursor_pos - current_line_start)
+        cursor_is_here = (index == $cursor_pos - display_content_start)
         if (cursor_is_here)
             buf_print(ANSI_COLOR_REVERSE)
         end
