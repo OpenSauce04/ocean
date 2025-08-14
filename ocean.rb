@@ -44,8 +44,14 @@ def process_char(char)
     if (char == "\r")
         char = "\n"
     end
-    
-    $content_buffer.insert($cursor_pos, char)
+
+    valid_characters_regex = /[[:print:]|[\n]]/
+
+    if char =~ valid_characters_regex
+        $content_buffer.insert($cursor_pos, char)
+        return true
+    end
+    return false
 end
 
 def delete_char(position)
@@ -268,8 +274,9 @@ STDIN.raw do
             delete_char($cursor_pos-1)
             move_cursor_back()
         else
-            process_char(stdinc)
-            move_cursor_forward()
+            if (process_char(stdinc))
+                move_cursor_forward()
+            end
         end
 
         $cursor_pos = $cursor_pos.clamp(0, $content_buffer.length)
