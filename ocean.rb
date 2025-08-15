@@ -1,5 +1,10 @@
 #!/usr/bin/env ruby
 
+# ======================================
+# Copyright (c) 2025 Daniel Bradbury
+# SPDX-License-Identifier: BSD-2-Clause
+# ======================================
+
 # Includes
 
 require 'io/console'
