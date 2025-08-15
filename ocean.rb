@@ -23,6 +23,7 @@ CHAR_CTRL_P = 16.chr
 CHAR_CTRL_S = 19.chr
 CHAR_CTRL_V = 22.chr
 CHAR_CTRL_X = 24.chr
+CHAR_CTRL_FSLASH = 31.chr
 CHAR_DELETE = 127.chr
 CHAR_VISUAL_NEWLINE = "\r\n" # Special newline used for rendering text
 
@@ -46,6 +47,8 @@ if ARGV[0]
     $content_buffer = File.read(ARGV[0]).chars
     $current_file_name = ARGV[0]
 end
+$content_history = []
+$cursor_pos_history = []
 $cursor_pos = 0
 $escaped_input = false
 $stdout_buffer = ""
@@ -65,6 +68,8 @@ end
 # File content handling
 
 def process_char(char)
+    push_to_history()
+
     case char
     when "\r"
         char = "\n"
@@ -90,7 +95,18 @@ def process_char(char)
 end
 
 def delete_char(position)
+    push_to_history()
     $content_buffer.delete_at(position)
+end
+
+def push_to_history
+    $content_history.append($content_buffer[0..-1])
+    $cursor_pos_history.append($cursor_pos)
+end
+
+def content_undo
+    $content_buffer = $content_history.pop
+    $cursor_pos = $cursor_pos_history.pop
 end
 
 def write_content_to_file
@@ -337,6 +353,8 @@ STDIN.raw do
                 move_cursor_next(term_height/2)
             when CHAR_CTRL_X
                 write_content_to_file()
+            when CHAR_CTRL_FSLASH
+                content_undo()
             when CHAR_DELETE
                 delete_char($cursor_pos-1)
                 move_cursor_back()
