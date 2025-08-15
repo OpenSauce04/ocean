@@ -40,29 +40,49 @@ ANSI_CURSOR_HIDE = "\e[?25l"
 ANSI_CURSOR_SHOW = "\e[?25h"
 ANSI_HOME = "\e[H"
 
-# Global values
+# Data classes
 
-$content_buffer = []
-if ARGV[0]
-    $content_buffer = File.read(ARGV[0]).chars
-    $current_file_name = ARGV[0]
+class Content
+    attr_accessor :buffer, :buffer_history, :filename
+    def initialize
+        @buffer = []
+        @buffer_history = []
+        if ARGV[0]
+            @buffer = File.read(ARGV[0]).chars
+            @filename = ARGV[0]
+        end
+    end
 end
-$content_history = []
-$cursor_pos_history = []
-$cursor_pos = 0
-$escaped_input = false
-$stdout_buffer = ""
+class Cursor
+    attr_accessor :position, :position_history
+    def initialize
+        @position = 0
+        @position_history = []
+    end
+end
+class TermIO
+    attr_accessor :is_input_escaped, :output_buffer
+    def initialize
+        @is_input_escaped = false
+        @output_buffer = ""
+    end
+end
+
+# TODO: Use the classes without global values
+$content = Content.new
+$cursor = Cursor.new
+$termio = TermIO.new
 
 # Output handling
 
 def buf_print(input)
-    $stdout_buffer << input
+    $termio.output_buffer << input
 end
 
 def buf_flush
-    print($stdout_buffer)
+    print($termio.output_buffer)
     STDOUT.flush()
-    $stdout_buffer = ""
+    $termio.output_buffer = ""
 end
 
 # File content handling
@@ -75,19 +95,19 @@ def process_char(char)
         char = "\n"
     when "\t"
         4.times do
-            $content_buffer.insert($cursor_pos, " ")
+            $content.buffer.insert($cursor.position, " ")
             move_cursor_forward()
         end
         return true
     when "\e"
-        $escaped_input = true
+        $termio.is_input_escaped = true
         return true
     end
 
     valid_characters_regex = /[[:print:]|[\n]]/
 
     if char =~ valid_characters_regex
-        $content_buffer.insert($cursor_pos, char)
+        $content.buffer.insert($cursor.position, char)
         move_cursor_forward()
         return true
     end
@@ -96,81 +116,81 @@ end
 
 def delete_char(position)
     push_to_history()
-    $content_buffer.delete_at(position)
+    $content.buffer.delete_at(position)
 end
 
 def push_to_history
-    $content_history.append($content_buffer[0..-1])
-    $cursor_pos_history.append($cursor_pos)
+    $content.buffer_history.append($content.buffer[0..-1])
+    $cursor.position_history.append($cursor.position)
 end
 
 def content_undo
-    $content_buffer = $content_history.pop
-    $cursor_pos = $cursor_pos_history.pop
+    $content.buffer = $content.buffer_history.pop
+    $cursor.position = $cursor.position_history.pop
 end
 
 def write_content_to_file
-    if (defined? $current_file_name)
-        File.write($current_file_name, $content_buffer.join())
+    if (not $content.filename.empty?)
+        File.write($content.filename, $content.buffer.join())
     end
 end
 
 # Cursor control
 
 def move_cursor_back
-    $cursor_pos = $cursor_pos - 1
+    $cursor.position -= 1
 end
 
 def move_cursor_forward
-    $cursor_pos = $cursor_pos + 1
+    $cursor.position += 1
 end
 
 def move_cursor_beginning
     new_pos = 0
-    (0...$cursor_pos).reverse_each do |seek_pos|
-        if ($content_buffer[seek_pos] == "\n")
+    (0...$cursor.position).reverse_each do |seek_pos|
+        if ($content.buffer[seek_pos] == "\n")
             new_pos = seek_pos+1
             break
         end
     end
-    $cursor_pos = new_pos
+    $cursor.position = new_pos
 end
 
 def move_cursor_end
-    new_pos = $content_buffer.length
-    ($cursor_pos..$content_buffer.length).each do |seek_pos|
-        if ($content_buffer[seek_pos] == "\n")
+    new_pos = $content.buffer.length
+    ($cursor.position..$content.buffer.length).each do |seek_pos|
+        if ($content.buffer[seek_pos] == "\n")
             new_pos = seek_pos
             break
         end
     end
-    $cursor_pos = new_pos
+    $cursor.position = new_pos
 end
 
 def move_cursor_next(num_lines)
     current_column = 1
-    new_pos = $content_buffer.length
+    new_pos = $content.buffer.length
 
     # Find current cursor position relative to the current line's length.
-    (0...$cursor_pos).reverse_each do |seek_pos|
-        if ($content_buffer[seek_pos] == "\n")
+    (0...$cursor.position).reverse_each do |seek_pos|
+        if ($content.buffer[seek_pos] == "\n")
             break
         end
 
         current_column += 1
     end
 
-    new_line_start = $content_buffer.length
+    new_line_start = $content.buffer.length
     new_line_width = 0
     newline_counter = 0
 
     # Find the location and length of the new line.
-    ($cursor_pos..$content_buffer.length).each do |seek_pos|
+    ($cursor.position..$content.buffer.length).each do |seek_pos|
         if (newline_counter == num_lines)
             new_line_width += 1
         end
 
-        if ($content_buffer[seek_pos] == "\n")
+        if ($content.buffer[seek_pos] == "\n")
             if (newline_counter != num_lines)
                 new_line_start = seek_pos
                 newline_counter += 1
@@ -183,7 +203,7 @@ def move_cursor_next(num_lines)
     # Move cursor to equivalent position in new line if possible.
     new_pos = new_line_start + [current_column, new_line_width].min
 
-    $cursor_pos = new_pos
+    $cursor.position = new_pos
 end
 
 def move_cursor_previous(num_lines)
@@ -194,14 +214,14 @@ def move_cursor_previous(num_lines)
 
     newline_counter = 0
     # Find current cursor position, start and length of previous line.
-    (0...$cursor_pos).reverse_each do |seek_pos|
+    (0...$cursor.position).reverse_each do |seek_pos|
         if (newline_counter == 0)
             current_column += 1
         elsif (newline_counter == num_lines)
             new_line_width += 1
         end
 
-        if ($content_buffer[seek_pos] == "\n")
+        if ($content.buffer[seek_pos] == "\n")
 
             if (newline_counter != num_lines)
                 newline_counter += 1
@@ -219,7 +239,7 @@ def move_cursor_previous(num_lines)
         end
         new_pos += [current_column, new_line_width + first_line_offset].min
     end
-    $cursor_pos = new_pos
+    $cursor.position = new_pos
 end
 
 # Text rendering
@@ -231,8 +251,8 @@ def redraw_content
     display_content_start = 0
     begin
         newline_counter = 0
-        (0..$cursor_pos).reverse_each do |seek_pos|
-            if ($content_buffer[seek_pos-1] == "\n")
+        (0..$cursor.position).reverse_each do |seek_pos|
+            if ($content.buffer[seek_pos-1] == "\n")
                 newline_counter += 1
                 if (newline_counter > term_size[0]/2)
                     display_content_start = seek_pos
@@ -248,7 +268,7 @@ def redraw_content
         column_counter = 0 # Fits into the terminal width and height.
         display_content = []
 
-        ($content_buffer.drop(display_content_start) + [' ']).each.with_index do |char, index|
+        ($content.buffer.drop(display_content_start) + [' ']).each.with_index do |char, index|
             display_content.append('')
             column_counter += 1
 
@@ -285,7 +305,7 @@ def redraw_content
 
     # Display the generated content of the output buffer.
     display_content.each.with_index do |char, index|
-        cursor_is_here = (index == $cursor_pos - display_content_start)
+        cursor_is_here = (index == $cursor.position - display_content_start)
         color_changed = false
 
         # Highlighting
@@ -326,13 +346,13 @@ STDIN.raw do
         stdinc = STDIN.getc
         term_height = Readline.get_screen_size()[0]
 
-        if ($escaped_input)
+        if ($termio.is_input_escaped)
             case stdinc
             when 'v'
                 move_cursor_previous(term_height/2)
             end
 
-            $escaped_input = false
+            $termio.is_input_escaped = false
         else
             case stdinc
             when CHAR_CTRL_A
@@ -356,14 +376,14 @@ STDIN.raw do
             when CHAR_CTRL_FSLASH
                 content_undo()
             when CHAR_DELETE
-                delete_char($cursor_pos-1)
+                delete_char($cursor.position-1)
                 move_cursor_back()
             else
                 process_char(stdinc)
             end
         end
 
-        $cursor_pos = $cursor_pos.clamp(0, $content_buffer.length)
+        $cursor.position = $cursor.position.clamp(0, $content.buffer.length)
     end
 
     print(ANSI_CURSOR_SHOW)
