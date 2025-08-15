@@ -7,6 +7,7 @@
 
 # Includes
 
+require 'fileutils'
 require 'io/console'
 require 'readline'
 
@@ -44,12 +45,16 @@ ANSI_HOME = "\e[H"
 
 class Content
     attr_accessor :buffer, :buffer_history, :filename
-    def initialize
+    def initialize(filename = nil)
         @buffer = []
         @buffer_history = []
-        if ARGV[0]
-            @buffer = File.read(ARGV[0]).chars
-            @filename = ARGV[0]
+        @filename = filename
+
+        if (not @filename.nil?)
+            if (not File.exist?(@filename))
+                FileUtils.touch(@filename)
+            end
+            @buffer = File.read(@filename).chars
         end
     end
 end
@@ -69,7 +74,7 @@ class TermIO
 end
 
 # TODO: Use the classes without global values
-$content = Content.new
+$content = Content.new(ARGV[0])
 $cursor = Cursor.new
 $termio = TermIO.new
 
