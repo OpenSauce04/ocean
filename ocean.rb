@@ -125,8 +125,10 @@ def push_to_history
 end
 
 def content_undo
-    $content.buffer = $content.buffer_history.pop
-    $cursor.position = $cursor.position_history.pop
+    if (not $content.buffer_history.empty?)
+        $content.buffer = $content.buffer_history.pop
+        $cursor.position = $cursor.position_history.pop
+    end
 end
 
 def write_content_to_file
