@@ -92,7 +92,17 @@ end
 
 # File content handling
 
+def process_char_raw(char)
+    $content.buffer.insert($cursor.position, char)
+    move_cursor_forward()
+end
+
 def process_char(char)
+    if (char == "\e")
+        $termio.is_input_escaped = true
+        return true
+    end
+
     push_to_history()
 
     case char
@@ -104,16 +114,12 @@ def process_char(char)
             move_cursor_forward()
         end
         return true
-    when "\e"
-        $termio.is_input_escaped = true
-        return true
     end
 
     valid_characters_regex = /[[:print:]|[\n]]/
 
     if char =~ valid_characters_regex
-        $content.buffer.insert($cursor.position, char)
-        move_cursor_forward()
+        process_char_raw(char)
         return true
     end
     return false
@@ -302,6 +308,8 @@ def redraw_content
                     break
                 end
                 display_content[index] += CHAR_VISUAL_NEWLINE
+            when "\t"
+                display_content[index] += '    '
             else
                 display_content[index] += char
             end
@@ -357,6 +365,9 @@ STDIN.raw do
             case stdinc
             when 'v'
                 move_cursor_previous(term_height/2)
+            when ' '
+                push_to_history()
+                process_char_raw("\t")
             end
 
             $termio.is_input_escaped = false
