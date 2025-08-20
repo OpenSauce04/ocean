@@ -54,7 +54,15 @@ class Content
             if (not File.exist?(@filename))
                 FileUtils.touch(@filename)
             end
-            @buffer = File.read(@filename).chars
+
+            # Before loading into @buffer, strip carriage returns.
+            @buffer = []
+            tmp_buffer = File.read(@filename).chars
+            tmp_buffer.each do |char|
+                if (char != "\r")
+                    @buffer.append(char)
+                end
+            end
         end
     end
 end
