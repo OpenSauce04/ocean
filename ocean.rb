@@ -446,6 +446,7 @@ STDIN.raw do
                 move_cursor_previous(term_height/2)
             when 'w'
                 copy_marked_content()
+                clear_cursor_mark()
             when ' '
                 push_to_history()
                 process_char_raw("\t")
