@@ -106,11 +106,6 @@ end
 
 # File content handling
 
-def process_char_raw(char)
-    $content.buffer.insert($cursor.position, char)
-    move_cursor_forward()
-end
-
 def process_char(char)
     if (char == "\e")
         $termio.is_input_escaped = true
@@ -133,14 +128,14 @@ def process_char(char)
     valid_characters_regex = /[[:print:]|[\n]]/
 
     if char =~ valid_characters_regex
-        process_char_raw(char)
+        $content.buffer.insert($cursor.position, char)
+        move_cursor_forward()
         return true
     end
     return false
 end
 
 def process_backspace
-    push_to_history()
     if ($cursor.mark != -1)
         delete_index = 0
         delete_iterations = 0
@@ -207,9 +202,8 @@ def copy_marked_content
 end
 
 def paste_copied_content
-    push_to_history()
     $termio.copy_buffer.each do |char|
-        process_char_raw(char)
+        process_char(char)
     end
 end
 
@@ -450,7 +444,7 @@ STDIN.raw do
                 clear_cursor_mark()
             when ' '
                 push_to_history()
-                process_char_raw("\t")
+                process_char("\t")
             end
 
             $termio.is_input_escaped = false
@@ -473,6 +467,7 @@ STDIN.raw do
             when CHAR_CTRL_N
                 move_cursor_next(1)
             when CHAR_CTRL_O
+                push_to_history()
                 process_char("\n")
                 move_cursor_back()
             when CHAR_CTRL_P
@@ -480,18 +475,22 @@ STDIN.raw do
             when CHAR_CTRL_V
                 move_cursor_next(term_height/2)
             when CHAR_CTRL_W
+                push_to_history()
                 copy_marked_content()
                 process_backspace()
             when CHAR_CTRL_X
                 write_content_to_file()
             when CHAR_CTRL_Y
+                push_to_history()
                 paste_copied_content()
                 clear_cursor_mark()
             when CHAR_CTRL_FSLASH
                 content_undo()
             when CHAR_DELETE
+                push_to_history()
                 process_backspace()
             else
+                push_to_history()
                 process_char(stdinc)
             end
         end
