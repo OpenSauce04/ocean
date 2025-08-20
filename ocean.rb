@@ -257,7 +257,7 @@ def move_cursor_next(num_lines)
         current_column += 1
     end
 
-    $cursor.target_column = [current_column, $cursor.target_column].max
+    $cursor.target_column = [$cursor.target_column, current_column].max
 
     new_line_start = $content.buffer.length
     new_line_width = 0
@@ -312,7 +312,7 @@ def move_cursor_previous(num_lines)
         end
     end
 
-    $cursor.target_column = [current_column, $cursor.target_column].max
+    $cursor.target_column = [$cursor.target_column, current_column].max
 
     if (newline_counter == num_lines)
         if (new_pos == 0)
