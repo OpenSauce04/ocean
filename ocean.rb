@@ -142,21 +142,21 @@ end
 def process_backspace
     push_to_history()
     if ($cursor.mark != -1)
-        delete_index = $cursor.position
-        delete_iterations = 1
+        delete_index = 0
+        delete_iterations = 0
         if $cursor.mark > $cursor.position
-            delete_index = $cursor.mark
-            delete_iterations = ($cursor.mark - $cursor.position) + 1
+            delete_index = $cursor.mark - 1
+            delete_iterations = $cursor.mark - $cursor.position
             $cursor.position = $cursor.mark
         else
-            delete_iterations = ($cursor.position - $cursor.mark) + 1
+            delete_index = $cursor.position - 1
+            delete_iterations = $cursor.position - $cursor.mark
         end
 
         delete_iterations.times do |i|
             delete_char(delete_index - i)
             move_cursor_back()
         end
-        move_cursor_forward()
     else
         delete_char($cursor.position - 1)
         move_cursor_back()
@@ -189,13 +189,14 @@ end
 
 def copy_marked_content
     if ($cursor.mark != -1)
-        copy_index = $cursor.position
-        copy_iterations = 1
+        copy_index = 0
+        copy_iterations = 0
         if $cursor.mark < $cursor.position
             copy_index = $cursor.mark
-            copy_iterations = ($cursor.position - $cursor.mark) + 1
+            copy_iterations = $cursor.position - $cursor.mark
         else
-            copy_iterations = ($cursor.mark - $cursor.position) + 1
+            copy_index = $cursor.position
+            copy_iterations = $cursor.mark - $cursor.position
         end
 
         $termio.copy_buffer = []
@@ -400,8 +401,8 @@ def redraw_content
         # Highlighting
         if (cursor_is_here || (
                 $cursor.mark != -1 && (
-                    (real_index >= $cursor.mark && $cursor.position >= real_index) ||
-                    (real_index <= $cursor.mark && $cursor.position <= real_index)
+                    (real_index >= $cursor.mark && $cursor.position > real_index) ||
+                    (real_index < $cursor.mark && $cursor.position <= real_index)
                 )
             ))
             buf_print(ANSI_COLOR_REVERSE)
