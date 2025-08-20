@@ -154,7 +154,7 @@ def process_backspace
             delete_char(delete_index - i)
             move_cursor_back()
         end
-    move_cursor_forward()
+        move_cursor_forward()
     else
         delete_char($cursor.position - 1)
         move_cursor_back()
