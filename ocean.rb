@@ -13,6 +13,7 @@ require 'readline'
 
 # Special character codes
 
+CHAR_CTRL_SPACE = 0.chr
 CHAR_CTRL_A = 1.chr
 CHAR_CTRL_B = 2.chr
 CHAR_CTRL_C = 3.chr
@@ -67,8 +68,9 @@ class Content
     end
 end
 class Cursor
-    attr_accessor :position, :position_history
+    attr_accessor :mark, :position, :position_history
     def initialize
+        @mark = -1
         @position = 0
         @position_history = []
     end
@@ -112,6 +114,7 @@ def process_char(char)
     end
 
     push_to_history()
+    clear_cursor_mark()
 
     case char
     when "\r"
@@ -263,6 +266,14 @@ def move_cursor_previous(num_lines)
     $cursor.position = new_pos
 end
 
+def clear_cursor_mark
+    $cursor.mark = -1
+end
+
+def set_cursor_mark
+    $cursor.mark = $cursor.position
+end
+
 # Text rendering
 
 def redraw_content
@@ -328,11 +339,18 @@ def redraw_content
 
     # Display the generated content of the output buffer.
     display_content.each.with_index do |char, index|
-        cursor_is_here = (index == $cursor.position - display_content_start)
+        real_index = index + display_content_start
+
+        cursor_is_here = (real_index == $cursor.position)
         color_changed = false
 
         # Highlighting
-        if (cursor_is_here)
+        if (cursor_is_here || (
+                $cursor.mark != -1 && (
+                    (real_index >= $cursor.mark && $cursor.position >= real_index) ||
+                    (real_index <= $cursor.mark && $cursor.position <= real_index)
+                )
+            ))
             buf_print(ANSI_COLOR_REVERSE)
             color_changed = true
         end
@@ -381,6 +399,8 @@ STDIN.raw do
             $termio.is_input_escaped = false
         else
             case stdinc
+            when CHAR_CTRL_SPACE
+                set_cursor_mark()
             when CHAR_CTRL_A
                 move_cursor_beginning()
             when CHAR_CTRL_B
