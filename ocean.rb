@@ -21,6 +21,7 @@ CHAR_CTRL_E = 5.chr
 CHAR_CTRL_F = 6.chr
 CHAR_CTRL_G = 7.chr
 CHAR_CTRL_N = 14.chr
+CHAR_CTRL_O = 15.chr
 CHAR_CTRL_P = 16.chr
 CHAR_CTRL_S = 19.chr
 CHAR_CTRL_V = 22.chr
@@ -438,6 +439,9 @@ STDIN.raw do
                 move_cursor_forward()
             when CHAR_CTRL_N
                 move_cursor_next(1)
+            when CHAR_CTRL_O
+                process_char("\n")
+                move_cursor_back()
             when CHAR_CTRL_P
                 move_cursor_previous(1)
             when CHAR_CTRL_V
