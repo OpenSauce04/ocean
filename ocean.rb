@@ -71,11 +71,12 @@ class Content
     end
 end
 class Cursor
-    attr_accessor :mark, :position, :position_history
+    attr_accessor :mark, :position, :position_history, :target_column
     def initialize
         @mark = -1
         @position = 0
         @position_history = []
+        @target_column = 0
     end
 end
 class TermIO
@@ -210,14 +211,17 @@ end
 # Cursor control
 
 def move_cursor_back
+    clear_cursor_target_column()
     $cursor.position -= 1
 end
 
 def move_cursor_forward
+    clear_cursor_target_column()
     $cursor.position += 1
 end
 
 def move_cursor_beginning
+    clear_cursor_target_column()
     new_pos = 0
     (0...$cursor.position).reverse_each do |seek_pos|
         if ($content.buffer[seek_pos] == "\n")
@@ -229,6 +233,7 @@ def move_cursor_beginning
 end
 
 def move_cursor_end
+    clear_cursor_target_column()
     new_pos = $content.buffer.length
     ($cursor.position..$content.buffer.length).each do |seek_pos|
         if ($content.buffer[seek_pos] == "\n")
@@ -252,6 +257,8 @@ def move_cursor_next(num_lines)
         current_column += 1
     end
 
+    $cursor.target_column = [current_column, $cursor.target_column].max
+
     new_line_start = $content.buffer.length
     new_line_width = 0
     newline_counter = 0
@@ -273,7 +280,7 @@ def move_cursor_next(num_lines)
     end
 
     # Move cursor to equivalent position in new line if possible.
-    new_pos = new_line_start + [current_column, new_line_width].min
+    new_pos = new_line_start + [$cursor.target_column, new_line_width].min
 
     $cursor.position = new_pos
 end
@@ -305,11 +312,13 @@ def move_cursor_previous(num_lines)
         end
     end
 
+    $cursor.target_column = [current_column, $cursor.target_column].max
+
     if (newline_counter == num_lines)
         if (new_pos == 0)
             new_pos -= 1
         end
-        new_pos += [current_column, new_line_width + first_line_offset].min
+        new_pos += [$cursor.target_column, new_line_width + first_line_offset].min
     end
     $cursor.position = new_pos
 end
@@ -320,6 +329,10 @@ end
 
 def set_cursor_mark
     $cursor.mark = $cursor.position
+end
+
+def clear_cursor_target_column
+    $cursor.target_column = 0
 end
 
 # Text rendering
