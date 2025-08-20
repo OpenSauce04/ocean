@@ -468,6 +468,8 @@ STDIN.raw do
                 move_cursor_end()
             when CHAR_CTRL_F
                 move_cursor_forward()
+            when CHAR_CTRL_G
+                clear_cursor_mark()
             when CHAR_CTRL_N
                 move_cursor_next(1)
             when CHAR_CTRL_O
