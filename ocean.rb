@@ -25,7 +25,9 @@ CHAR_CTRL_O = 15.chr
 CHAR_CTRL_P = 16.chr
 CHAR_CTRL_S = 19.chr
 CHAR_CTRL_V = 22.chr
+CHAR_CTRL_W = 23.chr
 CHAR_CTRL_X = 24.chr
+CHAR_CTRL_Y = 25.chr
 CHAR_CTRL_FSLASH = 31.chr
 CHAR_DELETE = 127.chr
 CHAR_VISUAL_NEWLINE = "\r\n" # Special newline used for rendering text
@@ -77,8 +79,9 @@ class Cursor
     end
 end
 class TermIO
-    attr_accessor :is_input_escaped, :output_buffer
+    attr_accessor :copy_buffer, :is_input_escaped, :output_buffer
     def initialize
+        @copy_buffer = []
         @is_input_escaped = false
         @output_buffer = ""
     end
@@ -114,7 +117,6 @@ def process_char(char)
         return true
     end
 
-    push_to_history()
     clear_cursor_mark()
 
     case char
@@ -182,6 +184,31 @@ end
 def write_content_to_file
     if (not $content.filename.empty?)
         File.write($content.filename, $content.buffer.join())
+    end
+end
+
+def copy_marked_content
+    if ($cursor.mark != -1)
+        copy_index = $cursor.position
+        copy_iterations = 1
+        if $cursor.mark < $cursor.position
+            copy_index = $cursor.mark
+            copy_iterations = ($cursor.position - $cursor.mark) + 1
+        else
+            copy_iterations = ($cursor.mark - $cursor.position) + 1
+        end
+
+        $termio.copy_buffer = []
+        copy_iterations.times do |i|
+            $termio.copy_buffer.append($content.buffer[copy_index + i])
+        end
+    end
+end
+
+def paste_copied_content
+    push_to_history()
+    $termio.copy_buffer.each do |char|
+        process_char_raw(char)
     end
 end
 
@@ -417,6 +444,8 @@ STDIN.raw do
             case stdinc
             when 'v'
                 move_cursor_previous(term_height/2)
+            when 'w'
+                copy_marked_content()
             when ' '
                 push_to_history()
                 process_char_raw("\t")
@@ -446,8 +475,14 @@ STDIN.raw do
                 move_cursor_previous(1)
             when CHAR_CTRL_V
                 move_cursor_next(term_height/2)
+            when CHAR_CTRL_W
+                copy_marked_content()
+                process_backspace()
             when CHAR_CTRL_X
                 write_content_to_file()
+            when CHAR_CTRL_Y
+                paste_copied_content()
+                clear_cursor_mark()
             when CHAR_CTRL_FSLASH
                 content_undo()
             when CHAR_DELETE
