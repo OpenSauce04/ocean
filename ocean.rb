@@ -136,8 +136,33 @@ def process_char(char)
     return false
 end
 
-def delete_char(position)
+def process_backspace
     push_to_history()
+    if ($cursor.mark != -1)
+        delete_index = $cursor.position
+        delete_iterations = 1
+        if $cursor.mark > $cursor.position
+            delete_index = $cursor.mark
+            delete_iterations = ($cursor.mark - $cursor.position) + 1
+            $cursor.position = $cursor.mark
+        else
+            delete_iterations = ($cursor.position - $cursor.mark) + 1
+        end
+
+        delete_iterations.times do |i|
+            delete_char(delete_index - i)
+            move_cursor_back()
+        end
+    move_cursor_forward()
+    else
+        delete_char($cursor.position - 1)
+        move_cursor_back()
+    end
+
+    clear_cursor_mark()
+end
+
+def delete_char(position)
     $content.buffer.delete_at(position)
 end
 
@@ -422,8 +447,7 @@ STDIN.raw do
             when CHAR_CTRL_FSLASH
                 content_undo()
             when CHAR_DELETE
-                delete_char($cursor.position-1)
-                move_cursor_back()
+                process_backspace()
             else
                 process_char(stdinc)
             end
