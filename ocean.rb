@@ -161,11 +161,15 @@ def process_backspace
             move_cursor_back()
         end
     else
+        if ($cursor.position == 0)
+            return false
+        end
         delete_char($cursor.position - 1)
         move_cursor_back()
     end
 
     clear_cursor_mark()
+    return true
 end
 
 def delete_char(position)
@@ -175,6 +179,11 @@ end
 def push_to_history
     $content.buffer_history.append($content.buffer[0..-1])
     $cursor.position_history.append($cursor.position)
+end
+
+def drop_latest_history
+    $content.buffer_history.pop
+    $cursor.position_history.pop
 end
 
 def content_undo
@@ -557,13 +566,15 @@ STDIN.raw do
                 content_undo()
             when CHAR_DELETE
                 push_to_history()
-                process_backspace()
+                result = process_backspace()
+                if (result == false) # Backspace wasn't consumed
+                    drop_latest_history()
+                end
             else
                 push_to_history()
                 result = process_char(stdinc)
                 if (result == false) # Input wasn't consumed
-                    $content.buffer_history.pop
-                    $cursor.position_history.pop
+                    drop_latest_history()
                 end
             end
         end
