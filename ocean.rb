@@ -479,7 +479,7 @@ def redraw
         buf_print(ANSI_COLOR_STATUSBAR)
         buf_print(version_string +
                   (" #{mem_string}  #{line_string}  #{pos_string} ").rjust($termio.size[:width])[version_string.length..-1])
-        buf_print(ANSI_CLEAR_TO_LINE_END + ANSI_COLOR_NORMAL + CHAR_VISUAL_NEWLINE)
+        buf_print(ANSI_COLOR_NORMAL + CHAR_VISUAL_NEWLINE)
     end
 
     # Display the generated content of the output buffer.
@@ -506,7 +506,7 @@ def redraw
 
         # Display character
         if (char == CHAR_VISUAL_NEWLINE)
-            buf_print(" #{ANSI_CLEAR_TO_LINE_END}#{ANSI_CURSOR_BACK}")
+            buf_print(' ' + ANSI_COLOR_NORMAL + ANSI_CLEAR_TO_LINE_END + ANSI_CURSOR_BACK)
         end        
         buf_print(char)
 
