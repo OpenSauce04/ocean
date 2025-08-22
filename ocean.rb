@@ -110,7 +110,7 @@ end
 def process_char(char)
     if (char == "\e")
         $termio.is_input_escaped = true
-        return true
+        return false
     end
 
     clear_cursor_mark()
@@ -504,7 +504,11 @@ STDIN.raw do
                 process_backspace()
             else
                 push_to_history()
-                process_char(stdinc)
+                result = process_char(stdinc)
+                if (result == false) # Input wasn't consumed
+                    $content.buffer_history.pop
+                    $cursor.position_history.pop
+                end
             end
         end
 
