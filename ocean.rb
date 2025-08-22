@@ -436,14 +436,14 @@ def redraw
             column_counter += 1
 
             # Handle line wrapping
-            if column_counter == $termio.size[:width]
-                line_counter += 1
-                column_counter = 0
+            if (column_counter == $termio.size[:width])
                 if (line_counter >= $termio.size[:height])
                     display_content[index] = ' '
                     break
                 end
-                if char != "\n"
+                unless (char == "\n") # We do this later anyway, so don't do it twice
+                    line_counter += 1
+                    column_counter = 0
                     display_content[index] += CHAR_VISUAL_NEWLINE
                 end
             end
