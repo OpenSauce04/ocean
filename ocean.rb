@@ -371,10 +371,10 @@ def update_term_size
     $termio.size = {:width => screen_size_raw[1], :height => screen_size_raw[0]-1}
 end
 
-def get_mem_usage_kib
+def get_mem_usage_mib
     if (RUBY_PLATFORM =~ /linux|darwin|freebsd|openbsd|netbsd/)
         # This line sucks. Too bad!
-        return (`ps -o rss= -p #{Process.pid} 2>/dev/null`).strip.to_i
+        return format('%.3f', (`ps -o rss= -p #{Process.pid} 2>/dev/null`).strip.to_i / 1024.0)
     else
         return "unknown"
     end
@@ -443,7 +443,7 @@ def redraw
     # Draw the status bar
     begin
         version_string = " ocean " + OCEAN_VERSION
-        mem_string = "Mem:#{get_mem_usage_kib}KiB"
+        mem_string = "Mem:#{get_mem_usage_mib}MiB"
         line_string = "Line:#{$cursor.line}"
         pos_percentage = ($cursor.position*100)/$content.buffer.length rescue "0"
         pos_string = "Pos:#{pos_percentage}%"
