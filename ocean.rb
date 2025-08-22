@@ -187,20 +187,20 @@ def drop_latest_history
 end
 
 def content_undo
-    if (not $content.buffer_history.empty?)
+    unless ($content.buffer_history.empty?)
         $content.buffer = $content.buffer_history.pop
         $cursor.position = $cursor.position_history.pop
     end
 end
 
 def write_content_to_file
-    if (not $content.filename.empty?)
+    unless ($content.filename.empty?)
         File.write($content.filename, $content.buffer.join())
     end
 end
 
 def copy_marked_content
-    if ($cursor.mark != -1)
+    unless ($cursor.mark == -1)
         copy_index = 0
         copy_iterations = 0
         if $cursor.mark < $cursor.position
