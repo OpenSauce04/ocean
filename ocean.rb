@@ -1,15 +1,19 @@
 #!/usr/bin/env ruby
 
-# ======================================
 # Copyright (c) 2025 Daniel Bradbury
 # SPDX-License-Identifier: BSD-2-Clause
-# ======================================
 
-# Includes
+# ========================================================================
+# Requires
+# ========================================================================
 
 require 'fileutils'
 require 'io/console'
 require 'readline'
+
+# ========================================================================
+# Constants
+# ========================================================================
 
 # Misc consts
 
@@ -50,7 +54,9 @@ ANSI_CURSOR_HIDE = "\e[?25l"
 ANSI_CURSOR_SHOW = "\e[?25h"
 ANSI_HOME = "\e[H"
 
-# Data classes
+# ========================================================================
+# Data Classes
+# ========================================================================
 
 class Content
     attr_accessor :buffer, :buffer_history, :filename
@@ -75,6 +81,7 @@ class Content
         end
     end
 end
+
 class Cursor
     attr_accessor :line, :line_history, :mark, :position, :position_history, :target_column
     def initialize
@@ -86,6 +93,7 @@ class Cursor
         @target_column = 0
     end
 end
+
 class TermIO
     attr_accessor :copy_buffer, :is_input_escaped, :output_buffer, :size
     def initialize
@@ -101,7 +109,9 @@ $content = Content.new(ARGV[0])
 $cursor = Cursor.new
 $termio = TermIO.new
 
+# ========================================================================
 # Output handling
+# ========================================================================
 
 def buf_print(input)
     $termio.output_buffer << input
@@ -113,7 +123,9 @@ def buf_flush
     $termio.output_buffer = ""
 end
 
-# File content handling
+# ========================================================================
+# Content Handling Functions
+# ========================================================================
 
 def process_char(char)
     if (char == "\e")
@@ -227,7 +239,9 @@ def paste_copied_content
     end
 end
 
-# Cursor control
+# ========================================================================
+# Cursor Control Functions
+# ========================================================================
 
 def move_cursor_back
     clear_cursor_target_column()
@@ -376,7 +390,9 @@ def clear_cursor_target_column
     $cursor.target_column = 0
 end
 
-# Text rendering
+# ========================================================================
+# Text Rendering Functions
+# ========================================================================
 
 def update_term_size
     screen_size_raw = Readline.get_screen_size() # [0] = height, [1] = width
@@ -503,12 +519,15 @@ def redraw
     buf_print(ANSI_CLEAR_REMAINING)
 end
 
-# Main loop
+# ========================================================================
+# Main Loop
+# ========================================================================
 
 STDIN.raw do
     print(ANSI_CURSOR_HIDE)
     exit_flag = 0
     stdinc = ''
+
     while (exit_flag == 0) do
         update_term_size()
         redraw()
@@ -581,7 +600,6 @@ STDIN.raw do
                 end
             end
         end
-
         $cursor.position = $cursor.position.clamp(0, $content.buffer.length)
     end
 
