@@ -76,9 +76,10 @@ class Content
     end
 end
 class Cursor
-    attr_accessor :line, :mark, :position, :position_history, :target_column
+    attr_accessor :line, :line_history, :mark, :position, :position_history, :target_column
     def initialize
         @line = 1
+        @line_history = []
         @mark = -1
         @position = 0
         @position_history = []
@@ -145,27 +146,26 @@ end
 
 def process_backspace
     if ($cursor.mark != -1)
-        delete_index = 0
-        delete_iterations = 0
-        if $cursor.mark > $cursor.position
+        if $cursor.mark > $cursor.position # Cursor is behind mark
             delete_index = $cursor.mark - 1
             delete_iterations = $cursor.mark - $cursor.position
-            $cursor.position = $cursor.mark
-        else
+            delete_iterations.times do |i|
+                delete_char(delete_index - i)
+            end
+        else # Cursor is ahead of mark
             delete_index = $cursor.position - 1
             delete_iterations = $cursor.position - $cursor.mark
-        end
-
-        delete_iterations.times do |i|
-            delete_char(delete_index - i)
-            move_cursor_back()
+            delete_iterations.times do |i|
+                move_cursor_back()
+                delete_char(delete_index - i)
+            end
         end
     else
         if ($cursor.position == 0)
             return false
         end
-        delete_char($cursor.position - 1)
         move_cursor_back()
+        delete_char($cursor.position)
     end
 
     clear_cursor_mark()
@@ -178,17 +178,20 @@ end
 
 def push_to_history
     $content.buffer_history.append($content.buffer[0..-1])
+    $cursor.line_history.append($cursor.line)
     $cursor.position_history.append($cursor.position)
 end
 
 def drop_latest_history
     $content.buffer_history.pop
+    $cursor.line_history.pop
     $cursor.position_history.pop
 end
 
 def content_undo
     unless ($content.buffer_history.empty?)
         $content.buffer = $content.buffer_history.pop
+        $cursor.line = $cursor.line_history.pop
         $cursor.position = $cursor.position_history.pop
     end
 end
