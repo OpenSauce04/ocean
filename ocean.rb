@@ -80,11 +80,12 @@ class Cursor
     end
 end
 class TermIO
-    attr_accessor :copy_buffer, :is_input_escaped, :output_buffer
+    attr_accessor :copy_buffer, :is_input_escaped, :output_buffer, :size
     def initialize
         @copy_buffer = []
         @is_input_escaped = false
         @output_buffer = ""
+        @size = {}
     end
 end
 
@@ -349,8 +350,12 @@ end
 
 # Text rendering
 
+def update_term_size
+    screen_size_raw = Readline.get_screen_size() # [0] = height, [1] = width
+    $termio.size = {:width => screen_size_raw[1], :height => screen_size_raw[0]}
+end
+
 def redraw_content
-    term_size = Readline.get_screen_size() # [0] = height, [1] = width
     display_content = []
 
     display_content_start = 0
@@ -359,7 +364,7 @@ def redraw_content
         (0..$cursor.position).reverse_each do |seek_pos|
             if ($content.buffer[seek_pos-1] == "\n")
                 newline_counter += 1
-                if (newline_counter > term_size[0]/2)
+                if (newline_counter > $termio.size[:height]/2)
                     display_content_start = seek_pos
                     break
                 end
@@ -378,10 +383,10 @@ def redraw_content
             column_counter += 1
 
             # Handle line wrapping
-            if column_counter == term_size[1]
+            if column_counter == $termio.size[:width]
                 line_counter += 1
                 column_counter = 0
-                if (line_counter >= term_size[0])
+                if (line_counter >= $termio.size[:height])
                     display_content[index] = ' '
                     break
                 end
@@ -395,7 +400,7 @@ def redraw_content
             when "\n"
                 line_counter += 1
                 column_counter = 0
-                if (line_counter >= term_size[0])
+                if (line_counter >= $termio.size[:height])
                     display_content[index] = ' '
                     break
                 end
@@ -454,16 +459,16 @@ STDIN.raw do
     exit_flag = 0
     stdinc = ''
     while (exit_flag == 0) do
+        update_term_size()
         redraw_content()
         buf_flush()
 
         stdinc = STDIN.getc
-        term_height = Readline.get_screen_size()[0]
 
         if ($termio.is_input_escaped)
             case stdinc
             when 'v'
-                move_cursor_previous(term_height/2)
+                move_cursor_previous($termio.size[:height]/2)
             when 'w'
                 copy_marked_content()
                 clear_cursor_mark()
@@ -498,7 +503,7 @@ STDIN.raw do
             when CHAR_CTRL_P
                 move_cursor_previous(1)
             when CHAR_CTRL_V
-                move_cursor_next(term_height/2)
+                move_cursor_next($termio.size[:height]/2)
             when CHAR_CTRL_W
                 push_to_history()
                 copy_marked_content()
