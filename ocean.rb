@@ -11,6 +11,10 @@ require 'fileutils'
 require 'io/console'
 require 'readline'
 
+# Misc consts
+
+OCEAN_VERSION = "0.1"
+
 # Special character codes
 
 CHAR_CTRL_SPACE = 0.chr
@@ -40,6 +44,7 @@ ANSI_CLEAR_TO_LINE_END = "\e[0K"
 ANSI_COLOR_HIGHLIGHT = "\e[96m"
 ANSI_COLOR_NORMAL = "\e[0m"
 ANSI_COLOR_REVERSE = "\e[7m"
+ANSI_COLOR_STATUSBAR = "\e[47;30m"
 ANSI_CURSOR_BACK = "\e[1D"
 ANSI_CURSOR_HIDE = "\e[?25l"
 ANSI_CURSOR_SHOW = "\e[?25h"
@@ -352,10 +357,19 @@ end
 
 def update_term_size
     screen_size_raw = Readline.get_screen_size() # [0] = height, [1] = width
-    $termio.size = {:width => screen_size_raw[1], :height => screen_size_raw[0]}
+    $termio.size = {:width => screen_size_raw[1], :height => screen_size_raw[0]-1}
 end
 
-def redraw_content
+def get_mem_usage_kib
+    if (RUBY_PLATFORM =~ /linux|darwin|freebsd|openbsd|netbsd/)
+        # This line sucks. Too bad!
+        return (`ps -o rss= -p #{Process.pid} 2>/dev/null`).strip.to_i
+    else
+        return "unknown"
+    end
+end
+
+def redraw
     display_content = []
 
     display_content_start = 0
@@ -415,6 +429,19 @@ def redraw_content
 
     buf_print(ANSI_HOME)
 
+    # Draw the status bar
+    begin
+        version_string = " ocean " + OCEAN_VERSION
+        mem_string = "Mem:#{get_mem_usage_kib}KiB"
+        pos_percentage = ($cursor.position*100)/$content.buffer.length rescue "0"
+        pos_string = "Pos:#{pos_percentage}%"
+
+        buf_print(ANSI_COLOR_STATUSBAR)
+        buf_print(version_string +
+                  (" #{mem_string}  #{pos_string} ").rjust($termio.size[:width])[version_string.length..-1])
+        buf_print(ANSI_CLEAR_TO_LINE_END + ANSI_COLOR_NORMAL + CHAR_VISUAL_NEWLINE)
+    end
+
     # Display the generated content of the output buffer.
     display_content.each.with_index do |char, index|
         real_index = index + display_content_start
@@ -460,7 +487,7 @@ STDIN.raw do
     stdinc = ''
     while (exit_flag == 0) do
         update_term_size()
-        redraw_content()
+        redraw()
         buf_flush()
 
         stdinc = STDIN.getc
