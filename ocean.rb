@@ -246,32 +246,30 @@ end
 
 def move_cursor_next(num_lines)
     current_column = 1
-    new_pos = $content.buffer.length
+    new_pos = 0
 
     # Find current cursor position relative to the current line's length.
     (0...$cursor.position).reverse_each do |seek_pos|
         if ($content.buffer[seek_pos] == "\n")
             break
         end
-
         current_column += 1
     end
 
     $cursor.target_column = [$cursor.target_column, current_column].max
 
-    new_line_start = $content.buffer.length
+    new_line_start = -1
     new_line_width = 0
     newline_counter = 0
 
     # Find the location and length of the new line.
     ($cursor.position..$content.buffer.length).each do |seek_pos|
-        if (newline_counter == num_lines)
-            new_line_width += 1
-        end
+        new_line_width += 1
 
         if ($content.buffer[seek_pos] == "\n")
             if (newline_counter != num_lines)
                 new_line_start = seek_pos
+                new_line_width = 0
                 newline_counter += 1
             else
                 break
@@ -279,15 +277,20 @@ def move_cursor_next(num_lines)
         end
     end
 
-    # Move cursor to equivalent position in new line if possible.
-    new_pos = new_line_start + [$cursor.target_column, new_line_width].min
-
-    $cursor.position = new_pos
+    if (new_line_start == -1)
+        # If and only if we were on the last line before this function was called,
+        # new_line_start will be set to -1 here, indicating that it was never set.
+        return
+    else
+        # Move cursor to equivalent position (or close) in new line.
+        new_pos = new_line_start + [$cursor.target_column, new_line_width].min
+        $cursor.position = new_pos
+    end
 end
 
 def move_cursor_previous(num_lines)
     current_column = 0
-    new_line_width = 0
+    new_line_width = -1
     new_pos = 0
 
     newline_counter = 0
@@ -295,29 +298,40 @@ def move_cursor_previous(num_lines)
     (0...$cursor.position).reverse_each do |seek_pos|
         if (newline_counter == 0)
             current_column += 1
-        elsif (newline_counter == num_lines)
+        else
+            if (new_line_width == -1)
+                new_line_width = 0
+            end
             new_line_width += 1
         end
 
         if ($content.buffer[seek_pos] == "\n")
-            if (newline_counter != num_lines)
-                newline_counter += 1
-            else
+            if (newline_counter == num_lines)
                 new_pos = seek_pos
                 break
             end
+
+            newline_counter += 1
+            new_line_width = 0
         end
+    end
+
+    if (new_line_width == -1)
+        # If and only if we were on the first line before this function
+        # was called, new_line_width will be set to -1 here, indicating
+        # that it was never set, so set it now.
+        new_line_width = $cursor.position
+    elsif (new_pos == 0)
+        # We didn't start on the first line like above, but we moved *to* it,
+        # so correct for the first line not having a preceding \n.
+        new_pos -= 1
+        new_line_width += 1
     end
 
     $cursor.target_column = [$cursor.target_column, current_column].max
 
-    if (newline_counter == num_lines)
-        if (new_pos == 0)
-            new_pos -= 1
-            new_line_width += 1
-        end
-        new_pos += [$cursor.target_column, new_line_width].min
-    end
+    new_pos += [$cursor.target_column, new_line_width].min
+
     $cursor.position = new_pos
 end
 
