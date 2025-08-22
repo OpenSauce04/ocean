@@ -286,7 +286,6 @@ def move_cursor_next(num_lines)
 end
 
 def move_cursor_previous(num_lines)
-    first_line_offset = 1
     current_column = 0
     new_line_width = 0
     new_pos = 0
@@ -301,11 +300,9 @@ def move_cursor_previous(num_lines)
         end
 
         if ($content.buffer[seek_pos] == "\n")
-
             if (newline_counter != num_lines)
                 newline_counter += 1
             else
-                first_line_offset = 0
                 new_pos = seek_pos
                 break
             end
@@ -317,8 +314,9 @@ def move_cursor_previous(num_lines)
     if (newline_counter == num_lines)
         if (new_pos == 0)
             new_pos -= 1
+            new_line_width += 1
         end
-        new_pos += [$cursor.target_column, new_line_width + first_line_offset].min
+        new_pos += [$cursor.target_column, new_line_width].min
     end
     $cursor.position = new_pos
 end
