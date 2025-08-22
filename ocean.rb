@@ -76,8 +76,9 @@ class Content
     end
 end
 class Cursor
-    attr_accessor :mark, :position, :position_history, :target_column
+    attr_accessor :line, :mark, :position, :position_history, :target_column
     def initialize
+        @line = 1
         @mark = -1
         @position = 0
         @position_history = []
@@ -219,10 +220,16 @@ end
 def move_cursor_back
     clear_cursor_target_column()
     $cursor.position -= 1
+    if ($content.buffer[$cursor.position] == "\n")
+        $cursor.line -= 1
+    end
 end
 
 def move_cursor_forward
     clear_cursor_target_column()
+    if ($content.buffer[$cursor.position] == "\n")
+        $cursor.line += 1
+    end
     $cursor.position += 1
 end
 
@@ -287,11 +294,13 @@ def move_cursor_next(num_lines)
         # If and only if we were on the last line before this function was called,
         # new_line_start will be set to -1 here, indicating that it was never set.
         return
-    else
-        # Move cursor to equivalent position (or close) in new line.
-        new_pos = new_line_start + [$cursor.target_column, new_line_width].min
-        $cursor.position = new_pos
     end
+
+    # Move cursor to equivalent position (or close) in the new line.
+    new_pos = new_line_start + [$cursor.target_column, new_line_width].min
+    $cursor.position = new_pos
+
+    $cursor.line += newline_counter
 end
 
 def move_cursor_previous(num_lines)
@@ -336,9 +345,11 @@ def move_cursor_previous(num_lines)
 
     $cursor.target_column = [$cursor.target_column, current_column].max
 
+    # Move cursor to equivalent position (or close) in the new line.
     new_pos += [$cursor.target_column, new_line_width].min
-
     $cursor.position = new_pos
+
+    $cursor.line -= newline_counter
 end
 
 def clear_cursor_mark
@@ -433,12 +444,13 @@ def redraw
     begin
         version_string = " ocean " + OCEAN_VERSION
         mem_string = "Mem:#{get_mem_usage_kib}KiB"
+        line_string = "Line:#{$cursor.line}"
         pos_percentage = ($cursor.position*100)/$content.buffer.length rescue "0"
         pos_string = "Pos:#{pos_percentage}%"
 
         buf_print(ANSI_COLOR_STATUSBAR)
         buf_print(version_string +
-                  (" #{mem_string}  #{pos_string} ").rjust($termio.size[:width])[version_string.length..-1])
+                  (" #{mem_string}  #{line_string}  #{pos_string} ").rjust($termio.size[:width])[version_string.length..-1])
         buf_print(ANSI_CLEAR_TO_LINE_END + ANSI_COLOR_NORMAL + CHAR_VISUAL_NEWLINE)
     end
 
