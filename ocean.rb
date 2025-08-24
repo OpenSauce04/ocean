@@ -507,7 +507,7 @@ def redraw
 
     # Draw the status bar
     begin
-        filename_string = File.basename($content.filename)
+        filename_string = File.basename($content.filename) rescue "N/A"
         version_string = "ocean " + OCEAN_VERSION
         mem_string = "Mem:#{get_mem_usage_mib}MiB"
         line_string = "Line:#{$cursor.line}"
