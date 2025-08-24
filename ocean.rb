@@ -507,6 +507,7 @@ def redraw
 
     # Draw the status bar
     begin
+        filename_string = File.basename($content.filename)
         version_string = "ocean " + OCEAN_VERSION
         mem_string = "Mem:#{get_mem_usage_mib}MiB"
         line_string = "Line:#{$cursor.line}"
@@ -514,8 +515,9 @@ def redraw
         pos_string = "Pos:#{pos_percentage}%"
 
         buf_print(ANSI_CURSOR_BOTTOM_LEFT + ANSI_COLOR_STATUSBAR)
+        buf_print(filename_string)
         buf_print(("#{mem_string}  #{line_string}  #{pos_string}    #{version_string}")
-                  .rjust($termio.size[:width]))
+                  .rjust($termio.size[:width])[filename_string.length..-1])
         buf_print(ANSI_COLOR_NORMAL)
     end
 end
