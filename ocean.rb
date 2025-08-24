@@ -48,11 +48,12 @@ ANSI_CLEAR_TO_LINE_END = "\e[0K"
 ANSI_COLOR_HIGHLIGHT = "\e[96m"
 ANSI_COLOR_NORMAL = "\e[0m"
 ANSI_COLOR_REVERSE = "\e[7m"
-ANSI_COLOR_STATUSBAR = "\e[47;30m"
+ANSI_COLOR_STATUSBAR = "\e[40m\e[37m"
 ANSI_CURSOR_BACK = "\e[1D"
+ANSI_CURSOR_BOTTOM_LEFT = "\e[999;1H"
 ANSI_CURSOR_HIDE = "\e[?25l"
 ANSI_CURSOR_SHOW = "\e[?25h"
-ANSI_HOME = "\e[H"
+ANSI_CURSOR_HOME = "\e[H"
 
 # ========================================================================
 # Data Classes
@@ -466,21 +467,7 @@ def redraw
         end
     end
 
-    buf_print(ANSI_HOME)
-
-    # Draw the status bar
-    begin
-        version_string = " ocean " + OCEAN_VERSION
-        mem_string = "Mem:#{get_mem_usage_mib}MiB"
-        line_string = "Line:#{$cursor.line}"
-        pos_percentage = ($cursor.position*100)/$content.buffer.length rescue "0"
-        pos_string = "Pos:#{pos_percentage}%"
-
-        buf_print(ANSI_COLOR_STATUSBAR)
-        buf_print(version_string +
-                  (" #{mem_string}  #{line_string}  #{pos_string} ").rjust($termio.size[:width])[version_string.length..-1])
-        buf_print(ANSI_COLOR_NORMAL + CHAR_VISUAL_NEWLINE)
-    end
+    buf_print(ANSI_CURSOR_HOME)
 
     # Display the generated content of the output buffer.
     display_content.each.with_index do |char, index|
@@ -517,6 +504,20 @@ def redraw
     end
 
     buf_print(ANSI_CLEAR_REMAINING)
+
+    # Draw the status bar
+    begin
+        version_string = "ocean " + OCEAN_VERSION
+        mem_string = "Mem:#{get_mem_usage_mib}MiB"
+        line_string = "Line:#{$cursor.line}"
+        pos_percentage = ($cursor.position*100)/$content.buffer.length rescue "0"
+        pos_string = "Pos:#{pos_percentage}%"
+
+        buf_print(ANSI_CURSOR_BOTTOM_LEFT + ANSI_COLOR_STATUSBAR)
+        buf_print(("#{mem_string}  #{line_string}  #{pos_string}    #{version_string}")
+                  .rjust($termio.size[:width]))
+        buf_print(ANSI_COLOR_NORMAL)
+    end
 end
 
 # ========================================================================
