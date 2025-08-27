@@ -210,7 +210,7 @@ def content_undo
 end
 
 def write_content_to_file
-    unless ($content.filename.empty?)
+    unless ($content.filename.nil?)
         File.write($content.filename, $content.buffer.join())
     end
 end
