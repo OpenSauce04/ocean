@@ -420,7 +420,7 @@ def redraw
     display_content = []
 
     display_content_start = 0
-    begin
+    proc do
         newline_counter = 0
         (0..$cursor.position).reverse_each do |seek_pos|
             if ($content.buffer[seek_pos-1] == "\n")
@@ -431,10 +431,10 @@ def redraw
                 end
             end
         end
-    end
+    end.call
 
     # Take content_buffer and format it in display_content ready for being displayed.
-    begin
+    proc do
         line_counter = 0   # Used to track content size and ensure that it
         column_counter = 0 # Fits into the terminal width and height.
         display_content = []
@@ -474,7 +474,7 @@ def redraw
 
             column_counter += 1
         end
-    end
+    end.call
 
     buf_print(ANSI_CURSOR_HOME)
 
@@ -529,7 +529,7 @@ def redraw
     buf_print(ANSI_CLEAR_REMAINING)
 
     # Draw the status bar
-    begin
+    proc do
         filename_string = File.basename($content.filename) rescue "N/A"
         version_string = "ocean " + OCEAN_VERSION
         mem_string = "Mem:#{get_mem_usage_mib}MiB"
@@ -542,7 +542,7 @@ def redraw
         buf_print(("#{mem_string}  #{line_string}  #{pos_string}    #{version_string}")
                   .rjust($termio.size[:width])[filename_string.length..-1])
         buf_print(ANSI_COLOR_NORMAL)
-    end
+    end.call
 end
 
 # ========================================================================
