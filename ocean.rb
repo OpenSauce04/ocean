@@ -366,6 +366,7 @@ def move_cursor_previous(num_lines)
     elsif (new_pos == 0)
         # We didn't start on the first line like above, but we moved *to* it,
         # so correct for the first line not having a preceding \n.
+        # TODO: Make this code obsolete, it's gross.
         new_pos -= 1
         new_line_width += 1
     end
