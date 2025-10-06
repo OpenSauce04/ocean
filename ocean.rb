@@ -434,14 +434,14 @@ def redraw
 
         ($content.buffer.drop(display_content_start) + [' ']).each.with_index do |char, index|
             display_content.append('')
-            column_counter += 1
 
             # Handle line wrapping
-            if (column_counter == $termio.size[:width])
+            if (column_counter == $termio.size[:width]-1)
                 if (line_counter >= $termio.size[:height])
                     display_content[index] = ' '
                     break
                 end
+
                 unless (char == "\n") # We do this later anyway, so don't do it twice
                     line_counter += 1
                     column_counter = 0
@@ -453,7 +453,7 @@ def redraw
             case char
             when "\n"
                 line_counter += 1
-                column_counter = 0
+                column_counter = -1
                 if (line_counter >= $termio.size[:height])
                     display_content[index] = ' '
                     break
@@ -464,6 +464,8 @@ def redraw
             else
                 display_content[index] += char
             end
+
+            column_counter += 1
         end
     end
 
