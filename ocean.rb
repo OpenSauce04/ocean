@@ -15,11 +15,25 @@ require 'readline'
 # Constants
 # ========================================================================
 
-# Misc consts
-
 OCEAN_VERSION = "0.1"
 
-# Special character codes
+## ANSI escape sequences
+
+ANSI_CLEAR_ALL = "\e[2J\e[f"
+ANSI_CLEAR_REMAINING = "\e[0J"
+ANSI_CLEAR_TO_LINE_END = "\e[0K"
+ANSI_COLOR_HIGHLIGHT = "\e[96m"
+ANSI_COLOR_NORMAL = "\e[0m"
+ANSI_COLOR_WARN = "\e[31m"
+ANSI_COLOR_REVERSE = "\e[7m"
+ANSI_COLOR_STATUSBAR = "\e[40m\e[37m"
+ANSI_CURSOR_BACK = "\e[1D"
+ANSI_CURSOR_BOTTOM_LEFT = "\e[999;1H"
+ANSI_CURSOR_HIDE = "\e[?25l"
+ANSI_CURSOR_SHOW = "\e[?25h"
+ANSI_CURSOR_HOME = "\e[H"
+
+## Special character codes
 
 CHAR_CTRL_SPACE = 0.chr
 CHAR_CTRL_A = 1.chr
@@ -38,22 +52,14 @@ CHAR_CTRL_X = 24.chr
 CHAR_CTRL_Y = 25.chr
 CHAR_CTRL_FSLASH = 31.chr
 CHAR_DELETE = 127.chr
-CHAR_VISUAL_NEWLINE = "\r\n" # Special newline used for rendering text
+CHAR_NEWLINE = "\r\n"
+# Special catch-all newline used for rendering displayed text
+CHAR_VISUAL_NEWLINE = (' ' + ANSI_COLOR_NORMAL + ANSI_CLEAR_TO_LINE_END + ANSI_CURSOR_BACK + CHAR_NEWLINE)
 
-# ANSI escape sequences
+## Character prefixes
 
-ANSI_CLEAR_ALL = "\e[2J\e[f"
-ANSI_CLEAR_REMAINING = "\e[0J"
-ANSI_CLEAR_TO_LINE_END = "\e[0K"
-ANSI_COLOR_HIGHLIGHT = "\e[96m"
-ANSI_COLOR_NORMAL = "\e[0m"
-ANSI_COLOR_REVERSE = "\e[7m"
-ANSI_COLOR_STATUSBAR = "\e[40m\e[37m"
-ANSI_CURSOR_BACK = "\e[1D"
-ANSI_CURSOR_BOTTOM_LEFT = "\e[999;1H"
-ANSI_CURSOR_HIDE = "\e[?25l"
-ANSI_CURSOR_SHOW = "\e[?25h"
-ANSI_CURSOR_HOME = "\e[H"
+PREFIX_VISUAL_LINE_BREAK = "VLB" # Indicates a rendered visual line break at the location of a character
+PREFIX_VISUAL_LINE_BREAK_NO_NEWLINE = "VLN" # Indicates a rendered visual line break with no newline
 
 # ========================================================================
 # Data Classes
@@ -439,14 +445,14 @@ def redraw
             # Handle line wrapping
             if (column_counter == $termio.size[:width]-1)
                 if (line_counter >= $termio.size[:height])
-                    display_content[index] = ' '
+                    display_content[index] = PREFIX_VISUAL_LINE_BREAK_NO_NEWLINE
                     break
                 end
 
                 unless (char == "\n") # We do this later anyway, so don't do it twice
                     line_counter += 1
                     column_counter = 0
-                    display_content[index] += CHAR_VISUAL_NEWLINE
+                    display_content[index] += PREFIX_VISUAL_LINE_BREAK
                 end
             end
 
@@ -478,8 +484,9 @@ def redraw
 
         cursor_is_here = (real_index == $cursor.position)
         color_changed = false
+        color_override = false
 
-        # Highlighting
+        # Cursor highlighting
         if (cursor_is_here || (
                 $cursor.mark != -1 && (
                     (real_index >= $cursor.mark && $cursor.position > real_index) ||
@@ -489,15 +496,28 @@ def redraw
             buf_print(ANSI_COLOR_REVERSE)
             color_changed = true
         end
-        if (char =~ /[[:punct:]&&[^_]]/)
+
+        # Character prefix handling
+        proc do
+            consume_prefix = ->(prefix, content, override_color) {
+                if (char.start_with? prefix)
+                    buf_print(content)
+                    char.sub!(prefix, '')
+                    color_changed = true
+                    color_override = override_color
+                end
+            }
+            consume_prefix.call(PREFIX_VISUAL_LINE_BREAK, (ANSI_COLOR_WARN + '\\' + CHAR_NEWLINE), true)
+            consume_prefix.call(PREFIX_VISUAL_LINE_BREAK_NO_NEWLINE, (ANSI_COLOR_WARN + '\\'), true)
+        end.call
+
+        # Symbol highlighting
+        if (char =~ /^[[:punct:]&&[^_]]$/ && !color_override)
             buf_print(ANSI_COLOR_HIGHLIGHT)
             color_changed = true
         end
 
         # Display character
-        if (char == CHAR_VISUAL_NEWLINE)
-            buf_print(' ' + ANSI_COLOR_NORMAL + ANSI_CLEAR_TO_LINE_END + ANSI_CURSOR_BACK)
-        end        
         buf_print(char)
 
         # Reset highlighting
