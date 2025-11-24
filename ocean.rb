@@ -73,12 +73,13 @@ class Content
         @filename = filename
 
         if (not @filename.nil?)
+            @buffer = []
+
             if (not File.exist?(@filename))
-                FileUtils.touch(@filename)
+                return
             end
 
             # Before loading into @buffer, strip carriage returns.
-            @buffer = []
             tmp_buffer = File.read(@filename).chars
             tmp_buffer.each do |char|
                 if (char != "\r")
@@ -217,6 +218,9 @@ end
 
 def write_content_to_file
     unless ($content.filename.nil?)
+        if (not File.exist?($content.filename))
+            FileUtils.touch($content.filename)
+        end
         File.write($content.filename, $content.buffer.join())
     end
 end
