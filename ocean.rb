@@ -39,6 +39,7 @@ CHAR_CTRL_SPACE = 0.chr
 CHAR_CTRL_A = 1.chr
 CHAR_CTRL_B = 2.chr
 CHAR_CTRL_C = 3.chr
+CHAR_CTRL_D = 4.chr
 CHAR_CTRL_E = 5.chr
 CHAR_CTRL_F = 6.chr
 CHAR_CTRL_G = 7.chr
@@ -588,6 +589,11 @@ STDIN.raw do
                 move_cursor_back()
             when CHAR_CTRL_C
                 exit_flag = 1
+            when CHAR_CTRL_D
+              unless ($cursor.position == $content.buffer.length)
+                push_to_history()
+                delete_char($cursor.position)
+              end
             when CHAR_CTRL_E
                 move_cursor_end()
             when CHAR_CTRL_F
